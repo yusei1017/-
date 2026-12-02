@@ -1,15 +1,172 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>30 DAYS DUNGEON / DAY 01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#10141b;color:#eae6da;font:15px/1.55 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:24px 16px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}small,.muted{color:#a9aeb7}h1{font: bold clamp(24px,5vw,36px) Georgia,serif;letter-spacing:1px;color:#e5c18a;margin:3px 0 15px}h2,h3,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #46505e;background:#232c38;border-radius:10px;padding:10px;text-align:left}button:hover:not(:disabled){border-color:#e5c18a;background:#313c4a}button:disabled{opacity:.38;cursor:not-allowed}button:focus-visible{outline:2px solid #e5c18a}button b{display:block}button small{display:block;font-size:12px}.panel{background:#19212c;border:1px solid #303b49;border-radius:14px;padding:14px;margin:12px 0}.arena{background:linear-gradient(#202c3a,#141b25);text-align:center;position:relative}.monster{height:112px;width:150px;margin:8px auto 0;display:block}.enemy-name{font-weight:bold;color:#e5c18a}.bar{height:9px;background:#111720;border-radius:8px;overflow:hidden;margin:5px 0 8px}.bar i{height:100%;display:block;background:#bc6d65;transition:width .2s}.player .bar i{background:#79ae8c}.intent{background:#101720;border:1px solid #435265;border-radius:8px;padding:9px;margin:10px 0 0;text-align:left}.intent b{color:#e5c18a;font-size:12px;letter-spacing:1px}.intent p{font-size:17px;margin:3px 0}.status{display:flex;align-items:center;justify-content:space-between;gap:8px}.ap{display:flex;gap:5px;margin:8px 0}.ap i{width:26px;height:12px;border-radius:3px;background:#3a4452}.ap i.on{background:#e5c18a}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cost{float:right;color:#e5c18a;font-size:12px}.end{width:100%;text-align:center;background:#e5c18a;color:#191c22;font-weight:bold;margin-top:9px;border-color:#e5c18a}.end:hover:not(:disabled){background:#f2d3a2;color:#191c22}.log{font-size:13px;max-height:150px;overflow:auto;color:#c2c8d1}.log div{padding:4px 0;border-bottom:1px solid #2b3542}.result{border-color:#bca271;text-align:center}.result h2{color:#e5c18a}.result button{text-align:center;margin-top:10px}.hidden{display:none!important}.topbtn{font-size:12px;padding:7px 10px}details{font-size:13px;color:#bfc7d1;margin-top:10px}summary{cursor:pointer} .badge{border:1px solid #536071;border-radius:20px;padding:3px 9px;font-size:12px;white-space:nowrap}
-</style></head><body><main><header><small>DAY 01 / 01 · 約3分</small><button class="topbtn" id="reset">最初から</button></header><h1>30 DAYS DUNGEON</h1><p class="muted">第1階層 — 守護者の間</p><section class="panel arena"><div class="status"><span class="enemy-name">石の守護者</span><span id="enemyhp"></span></div><div class="bar"><i id="ebar"></i></div><svg class="monster" viewBox="0 0 150 112" aria-label="石の守護者"><ellipse cx="75" cy="104" rx="51" ry="7" fill="#10151d"/><path d="M49 18L61 8H90L103 18V40L120 45L133 83L113 91L98 64L95 102H77L75 81L70 102H52L50 64L35 91L17 83L30 45L49 40Z" fill="#718096" stroke="#a4afbb" stroke-width="2"/><path d="M52 22H100V44H52Z" fill="#374657"/><path d="M60 29H70V35H60ZM82 29H92V35H82Z" fill="#f4c37c"/><path d="M56 53L74 46L94 54L89 75L74 84L59 75Z" fill="#435264"/><path d="M74 54L83 65L74 76L66 65Z" fill="#e5a65e"/></svg><div class="intent"><b>ENEMY INTENT · 英語の行動予告</b><p id="hint"></p><small id="hintsub">次の行動を読んで、APを配分しよう。</small></div></section><section class="panel player"><div class="status"><b>冒険者</b><span id="hp"></span></div><div class="bar"><i id="pbar"></i></div><div class="status"><b id="round"></b><span id="shield" class="badge"></span></div><div class="status"><div class="ap" id="ap"></div><b id="aptext"></b></div><p class="muted" id="focus"></p></section><section class="panel" id="battle"><h3 style="margin-bottom:9px">行動を選ぶ</h3><div class="actions" id="actions"></div><button class="end" id="end">ターン終了 → 敵の行動</button><details><summary>ルール</summary>毎ターン3 AP。余ったAPと防御はターン終了後に消えます。構えると次のターンだけ4 APになります。敵の装甲は攻撃ごとにダメージを減らします。崩しは装甲を無効化し、そのターンの後続攻撃を通しやすくします。</details></section><section class="panel result hidden" id="result"><h2 id="outcome"></h2><p id="summary"></p><button id="retry">もう一度挑戦</button></section><section class="panel"><h3 style="margin-bottom:6px">戦闘ログ</h3><div class="log" id="log" aria-live="polite"></div></section></main><script>
-const intents=[{en:'It is about to strike twice.',jp:'2回連続で攻撃する。',hits:[4,4],armor:0,weak:false},{en:'Its armor is raised. Break its guard first.',jp:'装甲を構えている。先に防御を崩すと有利。',hits:[4],armor:3,weak:false},{en:'Its core is exposed, but a heavy blow is coming.',jp:'核が露出しているが、強い攻撃が来る。',hits:[12],armor:0,weak:true}];
-const moves=[{id:'strike',name:'斬撃',cost:1,desc:'4ダメージ'},{id:'heavy',name:'強撃',cost:2,desc:'9ダメージ・核露出時＋5'},{id:'guard',name:'防御',cost:1,desc:'シールド＋6'},{id:'break',name:'崩し',cost:1,desc:'2ダメージ・敵の装甲解除'},{id:'focus',name:'構える',cost:1,desc:'次のターン AP＋1（1回まで）'}];
-function fresh(){return {hp:24,enemy:32,round:1,ap:3,maxAP:3,block:0,focus:false,broken:false,result:null,log:['石の守護者が現れた！']}}
-const intent=s=>intents[(s.round-1)%intents.length];
-function add(s,t){s.log.unshift(t)}
-function act(s,id){const m=moves.find(x=>x.id===id);if(!m||s.result||s.ap<m.cost||(id==='focus'&&s.focus)||(id==='break'&&s.broken))return false;s.ap-=m.cost;const e=intent(s);if(id==='guard'){s.block+=6;add(s,'防御：シールド＋6')}else if(id==='focus'){s.focus=true;add(s,'構えた：次のターン AP＋1')}else{let dmg;if(id==='break'){s.broken=true;dmg=2}else{dmg=Math.max(0,(id==='heavy'?9+(e.weak?5:0):4)-(s.broken?0:e.armor))}s.enemy=Math.max(0,s.enemy-dmg);add(s,m.name+'：'+dmg+' ダメージ'+(id==='break'?'／装甲解除':''));if(s.enemy===0){s.result='win';add(s,'守護者を倒した！')}}return true}
-function end(s){if(s.result)return false;const e=intent(s);add(s,'英文の意味：'+e.jp);for(const hit of e.hits){const absorbed=Math.min(s.block,hit);s.block-=absorbed;s.hp=Math.max(0,s.hp-(hit-absorbed));add(s,'敵の攻撃：'+(hit-absorbed)+' ダメージ（防御 '+absorbed+'）');if(s.hp===0){s.result='lose';break}}if(!s.result){s.round++;s.maxAP=s.focus?4:3;s.ap=s.maxAP;s.block=0;s.focus=false;s.broken=false}return true}
-let s=fresh();const $=id=>document.getElementById(id);const buttons={};for(const m of moves){const b=document.createElement('button');b.innerHTML=`<span class="cost">${m.cost} AP</span><b>${m.name}</b><small>${m.desc}</small>`;b.onclick=()=>{act(s,m.id);render()};$('actions').append(b);buttons[m.id]=b}
-function render(){const e=intent(s);$('enemyhp').textContent=s.enemy+' / 32 HP';$('ebar').style.width=s.enemy/32*100+'%';$('hp').textContent=s.hp+' / 24 HP';$('pbar').style.width=s.hp/24*100+'%';$('round').textContent='TURN '+s.round;$('shield').textContent='防御 '+s.block;$('ap').replaceChildren(...Array.from({length:s.maxAP},(_,i)=>{let el=document.createElement('i');if(i<s.ap)el.className='on';return el}));$('aptext').textContent=s.ap+' / '+s.maxAP+' AP';$('focus').textContent=s.focus?'次のターン：AP＋1 確定':'構えると次のターンに4 AP使える';$('hint').textContent=e.en;$('hintsub').textContent=s.result?'英文の意味：'+e.jp:s.broken?'敵の装甲を解除した。':'次の行動を読んで、APを配分しよう。';for(const m of moves)buttons[m.id].disabled=!!s.result||s.ap<m.cost||(m.id==='focus'&&s.focus)||(m.id==='break'&&s.broken);$('end').disabled=!!s.result;$('battle').classList.toggle('hidden',!!s.result);$('result').classList.toggle('hidden',!s.result);if(s.result){$('outcome').textContent=s.result==='win'?'DAY 01 CLEAR!':'GAME OVER';$('summary').textContent=s.result==='win'?`${s.round}ターンでクリア・残りHP ${s.hp} / 24`:'行動の組み合わせを変えて再挑戦しよう。'}$('log').replaceChildren(...s.log.slice(0,16).map(t=>{const d=document.createElement('div');d.textContent=t;return d}))}
-function reset(){s=fresh();render()}$('reset').onclick=reset;$('retry').onclick=reset;$('end').onclick=()=>{end(s);render()};render();
-if(new URLSearchParams(location.search).has('selftest')){const assert=(v,m)=>{if(!v)throw Error(m)};let t=fresh();assert(act(t,'heavy')&&t.ap===1&&t.enemy===23,'heavy');assert(!act(t,'heavy'),'insufficient AP');assert(act(t,'guard'),'guard');end(t);assert(t.hp===22&&t.round===2,'multi-hit block');assert(act(t,'break')&&act(t,'heavy')&&t.enemy===12,'break armor');end(t);assert(t.hp===18&&t.round===3,'round 3');assert(act(t,'heavy')&&t.result==='win','weakness victory');t=fresh();act(t,'focus');assert(!act(t,'focus'),'focus once');end(t);assert(t.ap===4&&t.hp===16,'focus next turn');end(t);assert(t.ap===3,'focus expires');while(!t.result)end(t);assert(t.result==='lose','loss');buttons.heavy.click();buttons.guard.click();$('end').click();buttons.break.click();buttons.heavy.click();$('end').click();buttons.heavy.click();assert($('outcome').textContent==='DAY 01 CLEAR!','DOM win');$('retry').click();assert(s.hp===24&&s.ap===3&&!s.result,'DOM reset');document.body.dataset.selftest='pass'}
-</script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111119">
+  <meta name="description" content="30 DAYS DUNGEON Day 1。敵の予告を読み、3 APで石の守護者を攻略する短編戦術RPG。">
+  <title>30 DAYS DUNGEON — 灰の関門</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 1.5 22.5 12 12 22.5 1.5 12 12 1.5Z"/><path d="M12 6c0 3.4-3.7 4.4-3.7 7.3a3.7 3.7 0 0 0 7.4 0c0-1.5-.8-2.6-1.6-3.2-.2 1.3-1 1.6-1 1.6S14 8 12 6Z"/></symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 15.5 21 9V3h-6l-6.5 6.5M7 8l9 9M10 14l-5 7-2-2 7-5Z"/><path d="m11 13 6-6"/></symbol>
+    <symbol id="i-axe" viewBox="0 0 24 24"><path d="m5 21 10-13m-7 4L4 8l4-5 6 3 4-3 3 3-2 5-6 4-5-3Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Z"/><path d="M12 8v8m-4-4h8"/></symbol>
+    <symbol id="i-break" viewBox="0 0 24 24"><path d="m3 4 7 7-1 3-4 1-2 5m18-16-6 4 1 3 4 1M14 5l-3 7 4 2-4 7M19 16l2 3"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13 3c1 6-5 6-5 10 0 .8.3 1.5.6 2C6 14 6 11 6 10c-1.3 1.6-2 3.4-2 5a8 8 0 0 0 16 0c0-3.2-1.8-6.2-4-8 .5 3-1 4-1 4 .8-3-.1-6-2-8Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6v14m0-14c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Zm12 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Zm13 1 4 4m0-4-4 4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v6c0 3-2 6-5 7-3-1-5-4-5-7ZM7 6H3v3c0 2 2 4 5 4m9-7h4v3c0 2-2 4-5 4"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M7 4h12v16H5V7l2-3Zm1 5h8m-8 4h8m-8 4h5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12c3-4 6-6 10-6s7 2 10 6c-3 4-6 6-10 6s-7-2-10-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand" lang="en"><svg class="icon brand-mark"><use href="#i-mark"/></svg><span>30 DAYS <strong>DUNGEON</strong></span></div>
+      <div class="top-controls">
+        <button class="quiet-button" type="button" id="sound" aria-pressed="false" aria-label="効果音">
+          <svg class="icon"><use href="#i-mute"/></svg><span id="sound-label">効果音 OFF</span>
+        </button>
+        <button class="quiet-button" type="button" id="open-guide"><svg class="icon"><use href="#i-book"/></svg>戦術手帳</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="mission">
+      <div>
+        <p class="chapter"><span lang="en">DAY 01</span><span class="chapter-rule"></span>第1階層</p>
+        <h1>灰の関門</h1>
+        <p class="mission-desc">火の消えた祭殿で、石の守護者が目を覚ます。</p>
+      </div>
+      <div class="record">
+        <svg class="icon"><use href="#i-trophy"/></svg>
+        <div><span>最速踏破</span><strong id="record">未踏破</strong></div>
+      </div>
+    </header>
+
+    <div class="board">
+      <section class="arena panel" id="arena" aria-label="戦闘フィールド">
+        <div class="arena-tint"></div>
+        <div class="arena-hud">
+          <div class="fighter player">
+            <span class="fighter-label">巡礼者</span>
+            <span class="hp-value" id="player-hp">30 / 30</span>
+            <div class="hp-track" id="player-meter" role="meter" aria-label="巡礼者の体力" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><i id="player-bar"></i></div>
+            <span class="fighter-status" id="player-status">盾 0</span>
+          </div>
+          <div class="round" aria-label="現在のターン"><span lang="en">TURN</span><strong id="turn">01</strong></div>
+          <div class="fighter enemy">
+            <span class="fighter-label">石の守護者</span>
+            <span class="hp-value" id="enemy-hp">72 / 72</span>
+            <div class="hp-track" id="enemy-meter" role="meter" aria-label="石の守護者の体力" aria-valuemin="0" aria-valuemax="72" aria-valuenow="72"><i id="enemy-bar"></i></div>
+            <span class="fighter-status" id="enemy-status">第一形態</span>
+          </div>
+        </div>
+        <div id="embers" aria-hidden="true"></div>
+        <div class="actor actor-player" id="hero" aria-hidden="true">
+          <div class="actor-shadow"></div><img class="sprite" src="./assets/pilgrim.webp" alt="">
+        </div>
+        <div class="actor actor-enemy" id="guardian" aria-hidden="true">
+          <div class="actor-shadow"></div><img class="sprite" src="./assets/guardian.webp" alt="">
+        </div>
+        <div id="effects" aria-hidden="true"></div>
+        <div class="arena-caption" id="arena-caption">あなたのターン</div>
+      </section>
+
+      <section class="intent panel" id="intent-panel" aria-labelledby="intent-label">
+        <h2 class="panel-kicker" id="intent-label"><svg class="icon"><use href="#i-eye"/></svg>敵の行動予告</h2>
+        <div class="intent-heading">
+          <span class="intent-icon"><svg class="icon"><use id="intent-icon" href="#i-sword"/></svg></span>
+          <h3 id="intent-name" lang="en">Double Strike</h3>
+        </div>
+        <p id="intent-hint" lang="en">Two quick strikes. Block both to build an Ember.</p>
+        <div class="intent-tags" id="intent-tags"></div>
+      </section>
+
+      <section class="commands panel" aria-labelledby="commands-title">
+        <div class="commands-heading">
+          <h2 id="commands-title">行動を選ぶ</h2>
+          <div class="resources">
+            <div class="resource ap">
+              <span>AP</span><span class="pips" id="ap-pips" aria-hidden="true"></span><strong id="ap-value">3 / 3</strong>
+            </div>
+            <div class="resource heat">
+              <span>火種</span><span class="pips" id="heat-pips" aria-hidden="true"></span><strong id="heat-value">0 / 3</strong>
+            </div>
+          </div>
+        </div>
+        <div class="actions" id="actions"></div>
+        <div class="turn-controls">
+          <p id="turn-note">APは次のターンに持ち越せません。</p>
+          <button class="gold-button" type="button" id="end-turn">ターン終了 <kbd aria-hidden="true">E</kbd></button>
+        </div>
+      </section>
+
+      <button class="relic panel" type="button" id="open-relic" aria-label="護符を選ぶ">
+        <span class="relic-icon"><svg class="icon"><use id="relic-icon" href="#i-flame"/></svg></span>
+        <span class="relic-text"><strong id="relic-name">熾火の護符</strong><small id="relic-effect">火種1つにつき強撃＋3</small></span>
+        <span class="relic-change">切替</span>
+      </button>
+
+      <section class="journal panel" aria-labelledby="log-title">
+        <h2 class="panel-kicker" id="log-title"><svg class="icon"><use href="#i-log"/></svg>戦闘記録</h2>
+        <ol class="battle-log" id="battle-log"></ol>
+      </section>
+
+    </div>
+
+    <footer class="site-footer"><span>第1階層 · 守護者の間</span><span>想定プレイ 約3分</span></footer>
+    <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p>プレイするにはブラウザで JavaScript を有効にしてください。</p></noscript>
+  </main>
+
+  <dialog id="guide" class="modal" aria-labelledby="guide-title">
+    <div class="modal-top">
+      <h2 id="guide-title">戦術手帳</h2>
+      <form method="dialog"><button class="icon-button" type="submit" aria-label="閉じる" autofocus><svg class="icon"><use href="#i-close"/></svg></button></form>
+    </div>
+    <dl class="guide-rules">
+      <div><dt>行動ポイント</dt><dd>毎ターン3 APで、好きな順に行動できます。余ったAPと盾はターンをまたぐと消えます。構えは各ターン1回まで使えます。</dd></div>
+      <div><dt>火種</dt><dd>斬撃・構え・敵の攻撃をすべて防ぐ「全防御」で蓄積します。最大3つまで持ち越せます。強撃は火種をすべて消費して威力が上がります。</dd></div>
+      <div><dt>敵の予告</dt><dd><span lang="en">Double</span> は2回、<span lang="en">interrupt</span> は中断、<span lang="en">exposed</span> は露出を意味します。装甲は一撃ごとのダメージを減らします。崩しは各ターン1回まで使えます。</dd></div>
+      <div><dt>守護者の変化</dt><dd>守護者のHPが半分以下になると、次のターンから第二形態に移ります。9ターン目からは、敵の攻撃が毎ターン一撃あたり2ずつ強くなります。</dd></div>
+    </dl>
+    <button class="quiet-button restart-button" type="button" id="restart">最初からやり直す</button>
+  </dialog>
+
+  <dialog id="relic-dialog" class="modal" aria-labelledby="relic-title">
+    <div class="modal-top">
+      <h2 id="relic-title">護符を選ぶ</h2>
+      <form method="dialog"><button class="icon-button" type="submit" aria-label="閉じる" autofocus><svg class="icon"><use href="#i-close"/></svg></button></form>
+    </div>
+    <p id="relic-note"></p>
+    <div id="relic-options" class="relic-options"></div>
+  </dialog>
+
+  <dialog id="result" class="modal result" aria-labelledby="result-title">
+    <svg class="icon result-icon"><use id="result-icon" href="#i-trophy"/></svg>
+    <p class="chapter" id="result-kicker" lang="en">DAY 01 CLEAR</p>
+    <h2 id="result-title">灰を越えて</h2>
+    <p id="result-description"></p>
+    <dl class="result-stats">
+      <div><dt>ターン</dt><dd id="result-turn"></dd></div>
+      <div><dt>残りHP</dt><dd id="result-hp"></dd></div>
+      <div><dt>戦闘時間</dt><dd id="result-time"></dd></div>
+    </dl>
+    <p id="result-record"></p>
+    <div class="result-actions">
+      <button class="gold-button" type="button" id="retry" autofocus>同じ戦いに挑む</button>
+      <button class="quiet-button" type="button" id="new-pattern">別の戦いに挑む</button>
+      <button class="quiet-button" type="button" id="result-relic">護符を替える</button>
+    </div>
+  </dialog>
+</body>
+</html>
